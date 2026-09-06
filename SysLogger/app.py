@@ -8,8 +8,7 @@ from datetime import datetime, timedelta
 import os
 import json
 from sqlalchemy import create_engine, Column, Integer, Float, DateTime, func
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.exc import SQLAlchemyError
 from dotenv import load_dotenv
 
