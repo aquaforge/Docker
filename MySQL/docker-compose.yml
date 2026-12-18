@@ -4,7 +4,7 @@ services:
     container_name: mysql
     restart: unless-stopped
     env_file:
-      - ./mysql/.env
+      - .env
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
@@ -22,20 +22,18 @@ services:
       timeout: 5s
       retries: 10
 
-  phpmyadmin:
-    image: phpmyadmin:latest
-    container_name: phpmyadmin
-    restart: unless-stopped
-    depends_on:
-      mysql:
-        condition: service_healthy
-    env_file:
-      - ./phpmyadmin/.env
-    environment:
-      PMA_HOST: mysql
-      PMA_PORT: 3306
-      UPLOAD_LIMIT: 64M
-    ports:
-      - "3307:80"
-    volumes:
-      - ./phpmyadmin/sessions:/sessions
+  # phpmyadmin:
+  #   image: phpmyadmin:latest
+  #   container_name: phpmyadmin
+  #   restart: unless-stopped
+  #   depends_on:
+  #     mysql:
+  #       condition: service_healthy
+  #   environment:
+  #     PMA_HOST: mysql
+  #     PMA_PORT: 3306
+  #     UPLOAD_LIMIT: 64M
+  #   ports:
+  #     - "3307:80"
+  #   volumes:
+  #     - ./phpmyadmin/sessions:/sessions

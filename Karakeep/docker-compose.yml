@@ -1,0 +1,71 @@
+# https://prohomelab.com/posts/karakeep/
+
+services:
+  web:
+    image: ghcr.io/karakeep-app/karakeep:${KARAKEEP_VERSION:-release}
+    container_name: karakeep
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    env_file:
+      - .env
+    environment:
+      MEILI_ADDR: http://meilisearch:7700
+      BROWSER_WEB_URL: http://chrome:9222
+      # Ollama (нативный API)
+      OLLAMA_BASE_URL: http://<IP_хоста_Ollama>:11434
+      INFERENCE_TEXT_MODEL: gemma3
+      INFERENCE_IMAGE_MODEL: llava
+      EMBEDDING_TEXT_MODEL: embeddinggemma
+      EMBEDDING_DIMENSIONS: 768
+      EMBEDDING_CONTEXT_LENGTH: 2048
+      # Путь внутри контейнера не меняем, папку на хосте задает volumes выше
+      DATA_DIR: /data
+    networks:
+      - proxy
+      - karakeep
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.karakeep.entrypoints=web"
+      - "traefik.http.routers.karakeep.rule=Host(`karakeep.stilicho.ru`)"
+      - "traefik.http.middlewares.karakeep-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.routers.karakeep.middlewares=karakeep-https-redirect"
+      - "traefik.http.routers.karakeep-secure.entrypoints=websecure"
+      - "traefik.http.routers.karakeep-secure.rule=Host(`karakeep.stilicho.ru`)"
+      - "traefik.http.routers.karakeep-secure.tls=true"
+      - "traefik.http.routers.karakeep-secure.tls.certresolver=cloudflare"
+      - "traefik.http.routers.karakeep-secure.service=karakeep"
+      - "traefik.http.services.karakeep.loadbalancer.server.port=3000"
+      - "traefik.docker.network=proxy"
+
+  chrome:
+    image: ghcr.io/karakeep-app/karakeep-chrome:release
+    container_name: karakeep-chrome
+    restart: unless-stopped
+    init: true
+    command:
+      - --disable-gpu
+      - --disable-dev-shm-usage
+      - --hide-scrollbars
+      - --disable-blink-features=AutomationControlled
+      - --window-size=1440,900
+    networks:
+      - karakeep
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.41.0
+    container_name: karakeep-meilisearch
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - ./meilisearch:/meili_data
+    networks:
+      - karakeep
+
+networks:
+  proxy:
+    external: true
+  karakeep:

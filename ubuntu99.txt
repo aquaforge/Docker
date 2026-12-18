@@ -1,3 +1,5 @@
+timedatectl set-timezone Europe/Moscow
+timedatectl set-timezone UTC
 cd / && fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' | tee -a /etc/fstab
 
 # New Partition--------------------------
@@ -54,6 +56,8 @@ sudo usermod -aG samba root
 sudo usermod -aG samba smbuser
 
 
+
+
 nano /etc/samba/smb.conf
 # Следовательно, чтобы полностью скрыть smbuser, более надёжный подход — удалить или закомментировать раздел [homes] целиком
 # Нажмите Ctrl + ^ (или Ctrl + Shift + 6), чтобы установить отметку. 
@@ -93,3 +97,39 @@ If Docker is not running, start it manually: systemctl start docker
 docker ps
 sudo docker run hello-world
 ------------------------
+
+-------
+# Дыры безопасности закрываются сами, даже если вы месяц не заходите на сервер.
+sudo apt install -y unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades
+-----------------
+
+
+--ufw---------------
+sudo apt install -y ufw
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw limit OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+----------
+
+----fail2ban------------
+sudo apt install -y fail2ban python3-systemd nftables
+sudo tee /etc/fail2ban/jail.local >/dev/null <<'EOF'
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+backend  = systemd
+banaction = nftables-multiport
+banaction_allports = nftables-allports
+
+[sshd]
+enabled = true
+EOF
+sudo systemctl enable --now fail2ban
+sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd
+-----
