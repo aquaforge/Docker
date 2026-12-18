@@ -5,38 +5,42 @@ services:
     image: ghcr.io/karakeep-app/karakeep:${KARAKEEP_VERSION:-release}
     container_name: karakeep
     restart: unless-stopped
+    ports: 
+      - 3000:3000
     volumes:
-      - ./data:/data
+      - /mnt/samba/Data/Karakeep:/data
     env_file:
       - .env
     environment:
       MEILI_ADDR: http://meilisearch:7700
       BROWSER_WEB_URL: http://chrome:9222
       # Ollama (нативный API)
-      OLLAMA_BASE_URL: http://<IP_хоста_Ollama>:11434
+      OLLAMA_BASE_URL: http://ollama:11434
       INFERENCE_TEXT_MODEL: gemma3
       INFERENCE_IMAGE_MODEL: llava
       EMBEDDING_TEXT_MODEL: embeddinggemma
       EMBEDDING_DIMENSIONS: 768
       EMBEDDING_CONTEXT_LENGTH: 2048
+      INFERENCE_LANG: english
+      INFERENCE_JOB_TIMEOUT_SEC: 600
       # Путь внутри контейнера не меняем, папку на хосте задает volumes выше
       DATA_DIR: /data
     networks:
-      - proxy
+    #   - proxy
       - karakeep
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.karakeep.entrypoints=web"
-      - "traefik.http.routers.karakeep.rule=Host(`karakeep.stilicho.ru`)"
-      - "traefik.http.middlewares.karakeep-https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.routers.karakeep.middlewares=karakeep-https-redirect"
-      - "traefik.http.routers.karakeep-secure.entrypoints=websecure"
-      - "traefik.http.routers.karakeep-secure.rule=Host(`karakeep.stilicho.ru`)"
-      - "traefik.http.routers.karakeep-secure.tls=true"
-      - "traefik.http.routers.karakeep-secure.tls.certresolver=cloudflare"
-      - "traefik.http.routers.karakeep-secure.service=karakeep"
-      - "traefik.http.services.karakeep.loadbalancer.server.port=3000"
-      - "traefik.docker.network=proxy"
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.karakeep.entrypoints=web"
+    #   - "traefik.http.routers.karakeep.rule=Host(`karakeep.stilicho.ru`)"
+    #   - "traefik.http.middlewares.karakeep-https-redirect.redirectscheme.scheme=https"
+    #   - "traefik.http.routers.karakeep.middlewares=karakeep-https-redirect"
+    #   - "traefik.http.routers.karakeep-secure.entrypoints=websecure"
+    #   - "traefik.http.routers.karakeep-secure.rule=Host(`karakeep.stilicho.ru`)"
+    #   - "traefik.http.routers.karakeep-secure.tls=true"
+    #   - "traefik.http.routers.karakeep-secure.tls.certresolver=cloudflare"
+    #   - "traefik.http.routers.karakeep-secure.service=karakeep"
+    #   - "traefik.http.services.karakeep.loadbalancer.server.port=3000"
+    #   - "traefik.docker.network=proxy"
 
   chrome:
     image: ghcr.io/karakeep-app/karakeep-chrome:release
@@ -66,6 +70,6 @@ services:
       - karakeep
 
 networks:
-  proxy:
-    external: true
+  # proxy:
+  #   external: true
   karakeep:
