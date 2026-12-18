@@ -1,0 +1,120 @@
+#proxmox 9.3
+
+mv /etc/apt/sources.list.d/pve-enterprise.sources /root/pve-enterprise.sources.bak
+[ -f /etc/apt/sources.list.d/ceph.sources ] && mv /etc/apt/sources.list.d/ceph.sources /root/ceph.sources.bak
+
+cat > /etc/apt/sources.list.d/proxmox.sources << EOF
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+EOF
+
+apt update && apt upgrade -y
+apt install lm-sensors mc samba ca-certificates curl virtiofsd -y 
+
+-----------------------
+mkdir -p /srv/samba
+
+# Создаем системного пользователя (если его нет), например, "smbuser"
+adduser --no-create-home --shell /usr/sbin/nologin smbuser
+# Задаем пароль для Samba для этого пользователя
+smbpasswd -a smbuser
+
+# Даем права пользователю smbuser на папку
+chown -R smbuser:smbuser /srv/samba
+chmod 2775 /srv/samba
+проверить 
+ls -ld /srv/samba
+
+
+nano /etc/samba/smb.conf
+Добавьте в самый конец файла следующий блок (замените smbuser на ваше имя пользователя):
+ini
+
+[diskFireBat]
+   path = /srv/samba
+   browseable = yes
+   read only = no
+   valid users = smbuser
+   create mask = 0660
+   directory mask = 0770
+
+удалить или закомментировать раздел [homes] целиком (Ctrl + Shift + 6) (Ctrl + K)
+
+# Перезапускаем Samba
+systemctl restart smbd
+systemctl enable smbd
+
+pvesh create /cluster/mapping/dir --id samba_share \
+  --map node=pve,path=/srv/samba
+-----------------------
+
+
+------------------------------
+# Add Docker's official GPG key:
+apt install ca-certificates curl mc -y
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+
+tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+apt update
+apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin -y
+
+systemctl status docker
+If Docker is not running, start it manually: systemctl start docker
+
+docker ps
+sudo docker run hello-world
+------------------------
+
+
+
+shutdown -h now
+
+sudo apt update
+apt install mc qemu-guest-agent -y
+systemctl start qemu-guest-agent
+systemctl enable qemu-guest-agent
+
+
+
+
+Запустите: sensors
+
+mkdir -p /mnt/samba
+nano /etc/fstab
+вставить строку
+samba_share /mnt/samba virtiofs rw,relatime 0 0
+
+reboot
+
+
+
+
+---PBS----
+# 1. Отключить/резервировать enterprise репозиторий
+mv /etc/apt/sources.list.d/pbs-enterprise.sources /root/pbs-enterprise.sources.bak
+
+# 2. Создать файл бесплатного репозитория
+cat > /etc/apt/sources.list.d/proxmox.sources << 'EOF'
+Types: deb
+URIs: http://download.proxmox.com/debian/pbs
+Suites: trixie
+Components: pbs-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+EOF
+
+# 3. Обновить и выполнить upgrade
+apt update && apt full-upgrade -y
+---PBS----
