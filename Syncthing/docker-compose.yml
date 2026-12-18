@@ -18,8 +18,7 @@ services:
       - TZ=Europe/Moscow
     volumes:
     - ./config:/config
-    - /mnt/router_disk/Sync/syncthing/ivan:/ivan
-    - /mnt/router_disk/Sync/syncthing/ver:/ver
+    - /mnt/samba/Data/A55-DCIM:/A55-DCIM
     # network_mode: host # Важно для локальной сети
     ports:
       - 8384:8384

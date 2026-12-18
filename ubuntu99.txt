@@ -55,7 +55,11 @@ sudo usermod -aG samba ivan
 sudo usermod -aG samba root
 sudo usermod -aG samba smbuser
 
-
+или
+# Предоставить всем пользователям и группам права на чтение, запись и выполнение (рекурсивно)
+setfacl -R -m u::rwx,g::rwx,o::rwx /mnt/samba/Data/A55-DCIM
+# Установить ACL по умолчанию, чтобы новые файлы и подпапки автоматически наследовали эти права
+setfacl -R -d -m u::rwx,g::rwx,o::rwx /mnt/samba/Data/A55-DCIM
 
 
 nano /etc/samba/smb.conf

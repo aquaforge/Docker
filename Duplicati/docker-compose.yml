@@ -9,13 +9,13 @@ services:
       - PUID=0
       - PGID=0
       - TZ=Europe/Moscow
-      - SETTINGS_ENCRYPTION_KEY=et43oi459wer45
+      - SETTINGS_ENCRYPTION_KEY=${SETTINGS_ENCRYPTION_KEY}
       # - CLI_ARGS= #optional
       # - DUPLICATI__WEBSERVICE_PASSWORD=changeme
     volumes:
       - ./config:/config
-      - /mnt/router_disk/Sync/duplicati:/backups
-      - /home/ivan/Docker:/source
+      - /mnt/samba/Data/Duplicati:/backups
+      - /srv/docker:/source
     ports:
       - 8200:8200
     restart: unless-stopped
